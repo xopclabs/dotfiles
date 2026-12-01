@@ -1,6 +1,6 @@
 import argparse
 import asyncio
-from dbus_next import Message, MessageType
+from dbus_next import Message, MessageType, Variant
 from dbus_next.aio import MessageBus
 import base64
 import binascii
@@ -22,23 +22,67 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 
-def notify(app, icon, title, body):
-    async def call():
-        bus = await MessageBus().connect()
+class DesktopNotifications:
+    interface = 'org.freedesktop.Notifications'
+
+    def __init__(self):
+        self.loop = asyncio.new_event_loop()
+        self.bus = None
+        self.owner = None
+        self.cards = {}
+        threading.Thread(target=self.loop.run_forever, daemon=True).start()
+
+    def notify(self, item, icon):
+        asyncio.run_coroutine_threadsafe(
+            asyncio.wait_for(self.send(item, icon), timeout=10), self.loop
+        ).result()
+
+    async def daemon_call(self, member, value, signature):
+        reply = await self.bus.call(Message(
+            destination='org.freedesktop.DBus', path='/org/freedesktop/DBus',
+            interface='org.freedesktop.DBus', member=member, signature='s', body=[value],
+        ))
+        if reply.message_type != MessageType.METHOD_RETURN or reply.signature != signature:
+            raise RuntimeError('Desktop notification daemon unavailable')
+        return reply.body
+
+    def closed(self, message):
+        if (message.message_type == MessageType.SIGNAL and message.sender == self.owner
+                and message.interface == self.interface and message.member == 'NotificationClosed'
+                and message.signature == 'uu'):
+            self.cards = {key: card for key, card in self.cards.items() if card != message.body[0]}
+
+    async def send(self, item, icon):
         try:
-            response = await asyncio.wait_for(bus.call(Message(
-                destination='org.freedesktop.Notifications',
-                path='/org/freedesktop/Notifications',
-                interface='org.freedesktop.Notifications', member='Notify',
-                signature='susssasa{sv}i',
-                body=[app, 0, icon, html.escape(title), html.escape(body), [], {}, 15000],
-            )), timeout=10)
-            if response.message_type == MessageType.ERROR or response.signature != 'u':
+            if self.bus is None or not self.bus.connected:
+                self.cards.clear()
+                self.bus = await MessageBus().connect()
+                self.bus.add_message_handler(self.closed)
+                await self.daemon_call('AddMatch',
+                    f"type='signal',interface='{self.interface}',member='NotificationClosed'", '')
+            owner, = await self.daemon_call('GetNameOwner', self.interface, 's')
+            if owner != self.owner:
+                self.cards.clear()
+                self.owner = owner
+            key = item.get('key') if item.get('package') == 'com.whatsapp' else None
+            replaces = self.cards.get(key, 0) if isinstance(key, str) else 0
+            hints = {'suppress-sound': Variant('b', True)} if replaces else {}
+            reply = await self.bus.call(Message(
+                destination=owner, path='/org/freedesktop/Notifications',
+                interface=self.interface, member='Notify', signature='susssasa{sv}i',
+                body=['Phone · ' + item['app'], replaces, icon, html.escape(item['title']),
+                      html.escape(item['body']), [], hints, 15000],
+            ))
+            if reply.message_type != MessageType.METHOD_RETURN or reply.signature != 'u':
                 raise RuntimeError('Desktop notification call failed')
-            return response.body[0]
-        finally:
-            bus.disconnect()
-    return asyncio.run(call())
+            if isinstance(key, str) and key:
+                self.cards[key] = reply.body[0]
+        except (Exception, asyncio.CancelledError):
+            if self.bus is not None:
+                self.bus.disconnect()
+                self.bus = None
+            self.cards.clear()
+            raise
 
 
 def display_awake(display, root=Path('/sys/class/drm')):
@@ -147,6 +191,7 @@ def main():
                                                                    os.environ.get('XDG_RUNTIME_DIR', f'/run/user/{os.getuid()}')))
     lock = threading.Lock()
     protection = CallProtection(state, args.call_headset)
+    desktop = DesktopNotifications()
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *args):
@@ -209,7 +254,7 @@ def main():
                                 path.write_bytes(png)
                             path.touch()
                             icon = str(path)
-                        notify('Phone · ' + item['app'], icon, item['title'], item['body'])
+                        desktop.notify(item, icon)
                         delivered.execute('INSERT INTO delivered (id) VALUES (?)', (item['id'],))
                         delivered.commit()
                         acked.append(item['id'])
