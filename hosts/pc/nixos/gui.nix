@@ -123,6 +123,15 @@ in
             pins.xwayland-satellite = "0.8.1";
         })
         (final: prev: {
+            # Use the host XWayland and Mesa driver paths so XWayland exposes DRI3.
+            xwayland-satellite = prev.xwayland-satellite.overrideAttrs {
+                postFixup = ''
+                    wrapProgram "$out/bin/xwayland-satellite" \
+                        --prefix PATH : "${lib.makeBinPath [ final.xwayland ]}" \
+                        --set __EGL_VENDOR_LIBRARY_FILENAMES /run/opengl-driver/share/glvnd/egl_vendor.d/50_mesa.json \
+                        --set GBM_BACKENDS_PATH /run/opengl-driver/lib/gbm
+                '';
+            };
             niri = prev.niri.overrideAttrs (old: {
                 patches = (old.patches or []) ++ (import ../../../patches { inherit lib; }).niri;
             });
