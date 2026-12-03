@@ -332,6 +332,7 @@
             enable = true;
             subdomain = "matrix.vm.local";
             elementSubdomain = "element.vm.local";
+            rtc.enable = true;
             ntfyBot.enable = true;
         };
 

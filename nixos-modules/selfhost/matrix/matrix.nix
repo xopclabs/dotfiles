@@ -3,10 +3,28 @@
 with lib;
 let
     cfg = config.homelab.matrix;
+    rtcJwtPath = "/livekit/jwt";
+    rtcSfuPath = "/livekit/sfu";
+    rtcJwtPort = 7890;
+    rtcSfuPort = 7880;
+    rtcTcpPort = 7881;
+    rtcUdpPort = 7882;
+    rtcKeyFile = "/var/lib/matrix-rtc-keys/livekit.key";
+    # The pinned authorization service supports direct client requests without an appservice.
+    rtcJwtUrl = "https://$MATRIX_SERVER_NAME${rtcJwtPath}";
 
     synapseRuntimeConfigTemplate = pkgs.writeText "synapse-runtime-config.yaml.tpl" (''
 server_name: "$MATRIX_SERVER_NAME"
 public_baseurl: "https://$MATRIX_ELEMENT_BASE_URL"
+'' + optionalString cfg.rtc.enable ''
+matrix_rtc:
+  transports:
+    - type: livekit
+      livekit_service_url: "${rtcJwtUrl}"
+extra_well_known_client_content:
+  org.matrix.msc4143.rtc_foci:
+    - type: livekit
+      livekit_service_url: "${rtcJwtUrl}"
 '' + optionalString cfg.coturn.enable ''
 turn_uris:
   - "turn:$MATRIX_SERVER_NAME:${toString cfg.coturn.port}?transport=udp"
@@ -69,6 +87,8 @@ in
             default = "100M";
             description = "Maximum file upload size";
         };
+
+        rtc.enable = mkEnableOption "MatrixRTC calls via LiveKit for Element X";
 
         coturn = {
             enable = mkOption {
@@ -190,6 +210,12 @@ in
                     max_upload_size = cfg.maxUploadSize;
                     turn_user_lifetime = "1h";
                     turn_allow_guests = false;
+                } // optionalAttrs cfg.rtc.enable {
+                    experimental_features.msc4143_enabled = true;
+                    max_event_delay_duration = "24h";
+                    rc_message = { per_second = 0.5; burst_count = 30; };
+                    rc_delayed_event_mgmt = { per_second = 1; burst_count = 20; };
+                    serve_server_wellknown = true;
                 };
 
                 extraConfigFiles = [
@@ -307,6 +333,95 @@ in
                     { from = cfg.coturn.minRelayPort; to = cfg.coturn.maxRelayPort; }
                 ];
             };
+        })
+
+        (mkIf cfg.rtc.enable {
+            assertions = [{
+                assertion = config.homelab.traefik.enable;
+                message = "MatrixRTC requires homelab.traefik for HTTPS and WebSocket routing.";
+            }];
+
+            systemd.services.matrix-rtc-keys = {
+                description = "Provision the shared LiveKit API key";
+                serviceConfig = {
+                    Type = "oneshot";
+                    RemainAfterExit = true;
+                    StateDirectory = "matrix-rtc-keys";
+                    StateDirectoryMode = "0700";
+                    UMask = "0077";
+                };
+                script = ''
+                    set -eu
+                    if [ ! -s ${rtcKeyFile} ]; then
+                        secret=$(${lib.getExe pkgs.openssl} rand -hex 32)
+                        printf 'matrix-rtc: %s\n' "$secret" > ${rtcKeyFile}.tmp
+                        mv -f ${rtcKeyFile}.tmp ${rtcKeyFile}
+                    fi
+                '';
+            };
+
+            services.livekit = {
+                enable = true;
+                keyFile = rtcKeyFile;
+                settings = {
+                    port = rtcSfuPort;
+                    bind_addresses = [ "127.0.0.1" ];
+                    rtc = {
+                        tcp_port = rtcTcpPort;
+                        udp_port = rtcUdpPort;
+                        port_range_start = 0;
+                        port_range_end = 0;
+                    };
+                    room.auto_create = false;
+                };
+            };
+
+            services.lk-jwt-service = {
+                enable = true;
+                port = rtcJwtPort;
+                keyFile = rtcKeyFile;
+                livekitUrl = "wss://${cfg.subdomain}.$DOMAIN${rtcSfuPath}";
+            };
+
+            systemd.services.livekit = {
+                requires = [ "matrix-rtc-keys.service" ];
+                after = [ "matrix-rtc-keys.service" ];
+            };
+
+            systemd.services.lk-jwt-service = {
+                requires = [ "matrix-rtc-keys.service" ];
+                after = [ "matrix-rtc-keys.service" "livekit.service" ];
+                wants = [ "livekit.service" ];
+                environment.LIVEKIT_JWT_BIND = mkForce "127.0.0.1:${toString rtcJwtPort}";
+                serviceConfig = {
+                    EnvironmentFile = [ config.sops.secrets."traefik/env".path ];
+                    ExecStart = mkForce (pkgs.writeShellScript "lk-jwt-service-start" ''
+                        set -eu
+                        export LIVEKIT_FULL_ACCESS_HOMESERVERS="${cfg.subdomain}.$DOMAIN"
+                        export LIVEKIT_URL="wss://$LIVEKIT_FULL_ACCESS_HOMESERVERS${rtcSfuPath}"
+                        exec ${lib.getExe config.services.lk-jwt-service.package}
+                    '');
+                };
+            };
+
+            networking.firewall.allowedTCPPorts = [ rtcTcpPort ];
+            networking.firewall.allowedUDPPorts = [ rtcUdpPort ];
+
+            services.traefik.dynamicConfigOptions.http.middlewares = {
+                matrix-rtc-jwt-strip.stripPrefix.prefixes = [ rtcJwtPath ];
+                matrix-rtc-sfu-strip.stripPrefix.prefixes = [ rtcSfuPath ];
+            };
+
+            homelab.traefik.routes = map (route: {
+                subdomain = cfg.subdomain;
+                middlewares = [ "default-headers" "https-redirect" "home-ipwhitelist" "${route.name}-strip" ];
+                inherit (route) name pathPrefix;
+                backendUrl = "http://127.0.0.1:${toString route.port}";
+                priority = 100;
+            }) [
+                { name = "matrix-rtc-jwt"; pathPrefix = "${rtcJwtPath}/"; port = rtcJwtPort; }
+                { name = "matrix-rtc-sfu"; pathPrefix = "${rtcSfuPath}/"; port = rtcSfuPort; }
+            ];
         })
 
         (mkIf config.homelab.traefik.enable {
