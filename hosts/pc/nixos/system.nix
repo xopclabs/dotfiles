@@ -27,6 +27,8 @@ in
     boot = {
         tmp.cleanOnBoot = true;
         kernelPackages = pkgs.linuxPackages_latest;
+        # Reserve the supported TP-Link USB Wi-Fi adapters for Kepyur.
+        blacklistedKernelModules = [ "rtw88_8822bu" ];
         initrd = {
             availableKernelModules = [ "amdgpu" ];
             luks.devices.cryptroot = {
@@ -77,6 +79,9 @@ in
     zramSwap.enable = false;
 
     services.udev.extraRules = ''
+        # Give Kepyur WebUSB access to the supported TP-Link adapters.
+        SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="2357", ATTR{idProduct}=="0115|0138|012d", OWNER="xopc", MODE="0660"
+
         # STM32 DFU bootloader access for EdgeTX Buddy
         SUBSYSTEM=="usb", ATTR{idVendor}=="0483", ATTR{idProduct}=="df11", MODE="0660", GROUP="users"
 
