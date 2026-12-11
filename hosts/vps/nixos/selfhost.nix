@@ -66,6 +66,7 @@
         ntfy = {
             enable = true;
             subdomain = "ntfy";
+            unifiedPush.enable = true;
             matrixBot.enable = true;
             publishers.grafana-co2 = {
                 topics = [ "co2-alerts" "telemetry-alerts" ];

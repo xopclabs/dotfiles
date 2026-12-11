@@ -25,6 +25,8 @@ in
             description = "Local port for ntfy HTTP (bound to localhost only)";
         };
 
+        unifiedPush.enable = mkEnableOption "anonymous write-only access to UnifiedPush topics";
+
         enableWebPush = mkOption {
             type = types.bool;
             default = false;
@@ -320,12 +322,18 @@ in
                 '') p.topics}
                 '') publisherList}
 
+                ${optionalString cfg.unifiedPush.enable ''
+                AUTH_ACCESS=$(append "$AUTH_ACCESS" "*:up*:write-only")
+                ''}
+
                 if [ -n "$AUTH_USERS" ]; then
                     ${pkgs.coreutils}/bin/cat >> ${runtimeEnv} <<EOF
                 NTFY_AUTH_USERS=$AUTH_USERS
                 NTFY_AUTH_TOKENS=$AUTH_TOKENS
-                NTFY_AUTH_ACCESS=$AUTH_ACCESS
                 EOF
+                fi
+                if [ -n "$AUTH_ACCESS" ]; then
+                    printf 'NTFY_AUTH_ACCESS=%s\n' "$AUTH_ACCESS" >> ${runtimeEnv}
                 fi
             '';
         };
