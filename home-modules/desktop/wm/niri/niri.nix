@@ -216,6 +216,7 @@ in {
 
                     # Zoom on the window
                     "Mod+Z".action.maximize-window-to-edges = [];
+                    "Mod+U".action.fullscreen-window = [];
                     # Expand / center
                     "Mod+X".action.maximize-column = [];
                     "Mod+C".action.center-column = [];
