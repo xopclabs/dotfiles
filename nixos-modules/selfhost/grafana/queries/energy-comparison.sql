@@ -30,22 +30,26 @@ WITH bounds AS (
   ) AS blocks(n)
   WHERE b.end_at - b.start_at > interval '1 day'
 ), covered_device AS (
-  SELECT w.n, split_part(m.topic, '/', 3) AS device,
-         GREATEST(max((m.payload->'aenergy'->>'total')::double precision)
-           - min((m.payload->'aenergy'->>'total')::double precision), 0) / 1000.0 AS kwh
+  SELECT w.n, sample.kwh
   FROM windows w CROSS JOIN bounds b
-  JOIN mqtt_messages m ON COALESCE(m.measured_at, m.received_at) >= w.start_at AND COALESCE(m.measured_at, m.received_at) <= w.end_at
-    AND m.topic LIKE 'apartment/%/%/status/switch:0'
-    AND m.payload ? 'aenergy'
-    AND m.payload->'aenergy'->>'total' IS NOT NULL
+  CROSS JOIN LATERAL (
+    SELECT GREATEST(max((m.payload->'aenergy'->>'total')::double precision)
+             - min((m.payload->'aenergy'->>'total')::double precision), 0) / 1000.0 AS kwh
+    FROM mqtt_messages m
+    WHERE COALESCE(m.measured_at, m.received_at) >= w.start_at
+      AND COALESCE(m.measured_at, m.received_at) <= w.end_at
+      AND m.topic LIKE 'apartment/%/%/status/switch:0'
+      AND m.payload ? 'aenergy'
+      AND m.payload->'aenergy'->>'total' IS NOT NULL
+      AND split_part(m.topic, '/', 3) IN (SELECT device FROM selected_device)
+    GROUP BY split_part(m.topic, '/', 3)
+    HAVING count(*) >= 2
+      AND min(COALESCE(m.measured_at, m.received_at)) <= w.start_at + interval '15 minutes'
+      AND max(COALESCE(m.measured_at, m.received_at)) >= w.end_at - interval '15 minutes'
+  ) sample
   WHERE w.end_at <= b.start_at
     AND (b.end_at - b.start_at <= interval '1 day'
       OR w.start_at >= b.start_at - @baselineDays@::int * interval '1 day')
-    AND split_part(m.topic, '/', 3) IN (SELECT device FROM selected_device)
-  GROUP BY w.n, w.start_at, w.end_at, split_part(m.topic, '/', 3)
-  HAVING count(*) >= 2
-    AND min(COALESCE(m.measured_at, m.received_at)) <= w.start_at + interval '15 minutes'
-    AND max(COALESCE(m.measured_at, m.received_at)) >= w.end_at - interval '15 minutes'
 ), complete_windows AS (
   SELECT n, sum(kwh) AS kwh
   FROM covered_device

@@ -67,6 +67,11 @@ in
                 CREATE INDEX IF NOT EXISTS mqtt_messages_air_sample_time_idx
                     ON mqtt_messages (COALESCE(measured_at, received_at) DESC)
                     WHERE topic = 'apartment/room/air-quality';
+                CREATE INDEX CONCURRENTLY IF NOT EXISTS mqtt_messages_energy_sample_time_idx
+                    ON mqtt_messages (COALESCE(measured_at, received_at))
+                    WHERE topic LIKE 'apartment/%/%/status/switch:0'
+                      AND payload ? 'aenergy'
+                      AND payload->'aenergy'->>'total' IS NOT NULL;
                 SQL
             '';
         };
