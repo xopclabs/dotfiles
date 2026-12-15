@@ -92,8 +92,13 @@ in
                         url = "https://big.oisd.nl/domainswild";
                         description = "OISD Big List";
                     }
+                    {
+                        url = "file://${pkgs.writeText "youtube-history-allowlist" "s.youtube.com\n"}";
+                        type = "allow";
+                        description = "YouTube watch history";
+                    }
                 ];
-                description = "List of blocklists for Pi-hole";
+                description = "Blocklists and allowlists for Pi-hole";
             };
 
             firewall = {
