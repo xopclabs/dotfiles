@@ -36,40 +36,20 @@ in {
 
         users.users.${config.metadata.user}.extraGroups = [ "flight-logger" ];
 
-        systemd.services.flight-logger-storage = {
-            description = "Provision the FPV dataset and Flight-logger archive directories";
-            requires = [ "zfs-import-raid_pool.service" ];
-            after = [ "zfs-import-raid_pool.service" ];
-            path = [ config.boot.zfs.package pkgs.coreutils pkgs.util-linux ];
-            serviceConfig = {
-                Type = "oneshot";
-                RemainAfterExit = true;
-            };
-            script = let
-                root = lib.escapeShellArg cfg.archiveRoot;
-            in ''
-                dataset=raid_pool/fpv
-                mount_point=/mnt/raid_pool/fpv
-                if ! zfs list -H -o name "$dataset" >/dev/null; then
-                    zfs create -o mountpoint="$mount_point" -o overlay=off "$dataset"
-                fi
-                if [ "$(zfs get -H -o value mountpoint "$dataset")" != "$mount_point" ]; then
-                    echo "Unexpected mountpoint for $dataset" >&2
-                    exit 1
-                fi
-                if [ "$(zfs get -H -o value mounted "$dataset")" = no ]; then
-                    zfs mount "$dataset"
-                fi
-                test "$(findmnt -rn -o SOURCE --mountpoint "$mount_point")" = "$dataset"
-                install -d -o root -g flight-logger -m 0750 ${root}
-                install -d -o flight-logger -g flight-logger -m 2770 ${root}/inbox
-                install -d -o flight-logger -g flight-logger -m 0700 ${root}/raw
-            '';
+        systemd.tmpfiles.settings.flight-logger = {
+            "${cfg.archiveRoot}".d = { mode = "0750"; user = "root"; group = "flight-logger"; };
+            "${cfg.archiveRoot}/inbox".d = { mode = "2770"; user = "flight-logger"; group = "flight-logger"; };
+            "${cfg.archiveRoot}/raw".d = { mode = "0750"; user = "flight-logger"; group = "flight-logger"; };
         };
 
         systemd.services.flight-logger = {
-            requires = [ "flight-logger-storage.service" ];
-            after = [ "flight-logger-storage.service" ];
+            wants = [ "zfs-mount.service" ];
+            after = [ "zfs-mount.service" "systemd-tmpfiles-setup.service" "systemd-tmpfiles-resetup.service" ];
+            serviceConfig = {
+                # Refuse to use directories on the root filesystem if the dataset is missing.
+                ExecStartPre = "${pkgs.util-linux}/bin/findmnt -rn --source raid_pool/fpv --types zfs --mountpoint /mnt/raid_pool/fpv --output TARGET";
+                UMask = lib.mkForce "0027";
+            };
         };
     });
 }
