@@ -327,6 +327,13 @@
             subdomain = "photos.vm.local";
         };
 
+        flight-logger = {
+            enable = true;
+            subdomain = "fpv.vm.local";
+
+            archiveRoot = "/mnt/raid_pool/fpv/archive";
+        };
+
         # Matrix messaging & voice/video calls
         matrix = {
             enable = true;
