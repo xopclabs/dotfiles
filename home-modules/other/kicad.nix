@@ -10,13 +10,14 @@ let
         sha256 = "sha256-PYgFOyK5MyDE1vTkz5jGnPWAz0pwo6Khu91ANgJ2OO4=";
     };
     kicadTheme = "nord";
+    kicadConfigVersion = versions.majorMinor pkgs.kicad-small.version;
 in {
     options.modules.other.kicad = { enable = mkEnableOption "kicad"; };
     config = mkIf cfg.enable {
         home.packages = with pkgs; [
             kicad-small
         ];
-        home.file.".config/kicad/8.0/colors" = {
+        xdg.configFile."kicad/${kicadConfigVersion}/colors" = {
             source = "${kicadColorSchemes}/${kicadTheme}";
             recursive = true;
         };

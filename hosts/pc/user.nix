@@ -159,7 +159,7 @@ in {
         };
 
         other = {
-            kicad.enable = false;
+            kicad.enable = true;
             plover.enable = false;
             minecraft.enable = true;
             mangohud.enable = true;
