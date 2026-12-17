@@ -16,15 +16,15 @@ in {
         };
         archiveRoot = lib.mkOption {
             type = lib.types.str;
-            description = "Path containing the inbox and raw directories.";
+            description = "Flight-logger archive root on the FPV dataset.";
         };
     };
 
     config = lib.optionalAttrs (options.services ? flight-logger) (lib.mkIf cfg.enable {
         services.flight-logger = {
             enable = true;
-            inbox = "${cfg.archiveRoot}/inbox";
-            archive = "${cfg.archiveRoot}/raw";
+            archiveRoot = cfg.archiveRoot;
+            uploadUsers = [ config.metadata.user ];
             port = cfg.port;
         };
 
@@ -34,22 +34,11 @@ in {
             backendUrl = "http://127.0.0.1:${toString cfg.port}";
         } ];
 
-        users.users.${config.metadata.user}.extraGroups = [ "flight-logger" ];
-
-        systemd.tmpfiles.settings.flight-logger = {
-            "${cfg.archiveRoot}".d = { mode = "0750"; user = "root"; group = "flight-logger"; };
-            "${cfg.archiveRoot}/inbox".d = { mode = "2770"; user = "flight-logger"; group = "flight-logger"; };
-            "${cfg.archiveRoot}/raw".d = { mode = "0750"; user = "flight-logger"; group = "flight-logger"; };
-        };
-
         systemd.services.flight-logger = {
             wants = [ "zfs-mount.service" ];
-            after = [ "zfs-mount.service" "systemd-tmpfiles-setup.service" "systemd-tmpfiles-resetup.service" ];
-            serviceConfig = {
-                # Refuse to use directories on the root filesystem if the dataset is missing.
-                ExecStartPre = "${pkgs.util-linux}/bin/findmnt -rn --source raid_pool/fpv --types zfs --mountpoint /mnt/raid_pool/fpv --output TARGET";
-                UMask = lib.mkForce "0027";
-            };
+            after = [ "zfs-mount.service" ];
+            # Refuse to use directories on the root filesystem if the dataset is missing.
+            serviceConfig.ExecStartPre = "${pkgs.util-linux}/bin/findmnt -rn --source raid_pool/fpv --types zfs --mountpoint /mnt/raid_pool/fpv --output TARGET";
         };
     });
 }
