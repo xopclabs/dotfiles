@@ -28,7 +28,7 @@ in
         ./file_managers
         ./editors
         ./cli
-        ./agents/claude-code.nix
+        ./agents
         ./terminals
         ./gui
         ./desktop

@@ -144,6 +144,10 @@ in {
                 set -g visual-bell off
                 setw -g monitor-bell on
 
+                # Focus tracking lets the Claude Code notify hook skip the pane you are looking at
+                set -g focus-events on
+                set -as terminal-features 'xterm*:extkeys'
+
                 # Layout
                 set -g status-position ${cfg.statusPosition}
                 set -g renumber-windows on

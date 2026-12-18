@@ -6,6 +6,13 @@ let
     json = pkgs.formats.json { };
     configDir = "${config.home.homeDirectory}/.claude";
 
+    tmuxNotify = pkgs.writeShellApplication {
+        name = "claude-tmux-notify";
+        runtimeInputs = with pkgs; [ tmux jq coreutils gawk gnugrep ];
+        text = builtins.readFile ./scripts/claude-tmux-notify.sh;
+    };
+    notifyHook = [ { hooks = [ { type = "command"; command = "${tmuxNotify}/bin/claude-tmux-notify"; timeout = 5; } ]; } ];
+
     settingsFile = json.generate "claude-settings.json" cfg.settings;
     keybindingsFile = json.generate "claude-keybindings.json" ({
         "$schema" = "https://www.schemastore.org/claude-code-keybindings.json";
@@ -37,11 +44,14 @@ in {
     config = mkIf cfg.enable {
         home.packages = [
             inputs.claude-code-nix.packages.${pkgs.stdenv.hostPlatform.system}.claude-code
+            tmuxNotify
         ];
 
         modules.agents.claude-code = {
             settings.theme = mkDefault "dark-ansi";
             settings.modelSettings.claude-opus-5-5.effortLevel = mkDefault "medium";
+            settings.hooks.Stop = mkDefault notifyHook;
+            settings.hooks.Notification = mkDefault notifyHook;
             keybindings.bindings = mkDefault [
                 {
                     context = "Chat";
