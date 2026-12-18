@@ -148,6 +148,9 @@ in {
                 set -g focus-events on
                 set -as terminal-features 'xterm*:extkeys'
 
+                # Let apps in panes (Claude Code's copy, a remote tmux over ssh) set the outer terminal's clipboard via OSC 52
+                set -g set-clipboard on
+
                 # Layout
                 set -g status-position ${cfg.statusPosition}
                 set -g renumber-windows on
