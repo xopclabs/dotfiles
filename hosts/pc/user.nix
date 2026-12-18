@@ -116,6 +116,7 @@ in {
 
         agents = {
             pi.enable = true;
+            claude-code.enable = true;
         };
 
         fileManagers = {

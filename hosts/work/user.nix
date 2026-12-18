@@ -61,6 +61,8 @@
         desktop.other.xdg.enable = true;
 
         packages.common.enable = true;
+
+        agents.claude-code.enable = true;
     };
     config.colorScheme = inputs.nix-colors.colorSchemes.nord;
 }

@@ -74,6 +74,10 @@
         nixos-vanta.inputs.nixpkgs.follows = "nixpkgs";
 
         multiverse.url = "github:fzakaria/nixpkgs-multiverse";
+
+        claude-code-nix.url = "github:sadjow/claude-code-nix";
+        claude-code-nix.inputs.nixpkgs.follows = "nixpkgs";
+
     };
 
     # All outputs for the system (configs)
