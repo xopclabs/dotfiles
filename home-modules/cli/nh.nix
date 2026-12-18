@@ -4,6 +4,11 @@ with lib;
 let
     cfg = config.modules.cli.nh;
     nhWithSudo = pkgs.writeShellScriptBin "nh" ''
+        # Home-manager switches never need root, and a prompt fails where there is no TTY (e.g. agent shells).
+        if [ "''${1-}" = "home" ]; then
+            exec ${pkgs.nh}/bin/nh "$@"
+        fi
+
         sudo -v || exit "$?"
 
         # Refresh only an existing credential; never prompt in the background.
