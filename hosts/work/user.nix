@@ -45,7 +45,10 @@
 
         packages.common.enable = true;
 
-        agents.claude-code.enable = true;
+        agents.claude-code = {
+            enable = true;
+            clipboard.client.enable = true;
+        };
     };
     config.colorScheme = inputs.nix-colors.colorSchemes.nord;
 }

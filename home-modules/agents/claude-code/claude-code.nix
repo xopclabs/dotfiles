@@ -6,6 +6,15 @@ let
     json = pkgs.formats.json { };
     configDir = "${config.home.homeDirectory}/.claude";
 
+    claudePackage = inputs.claude-code-nix.packages.${pkgs.stdenv.hostPlatform.system}.claude-code;
+    # Prefixing PATH in a wrapper scopes extraPath tools to Claude Code (and its shells), not the login shell.
+    wrappedClaude = if cfg.extraPath == [ ] then claudePackage else pkgs.symlinkJoin {
+        name = "claude-code-${claudePackage.version or "wrapped"}";
+        paths = [ claudePackage ];
+        nativeBuildInputs = [ pkgs.makeWrapper ];
+        postBuild = "wrapProgram $out/bin/claude --prefix PATH : ${makeBinPath cfg.extraPath}";
+    };
+
     tmuxNotify = pkgs.writeShellApplication {
         name = "claude-tmux-notify";
         runtimeInputs = with pkgs; [ tmux jq coreutils gawk gnugrep ];
@@ -39,11 +48,16 @@ in {
             default = { };
             description = "Baseline keybindings (copied to ~/.claude/keybindings.json on activation)";
         };
+        extraPath = mkOption {
+            type = types.listOf types.package;
+            default = [ ];
+            description = "Packages put first on PATH for Claude Code only";
+        };
     };
 
     config = mkIf cfg.enable {
         home.packages = [
-            inputs.claude-code-nix.packages.${pkgs.stdenv.hostPlatform.system}.claude-code
+            wrappedClaude
             tmuxNotify
         ];
 

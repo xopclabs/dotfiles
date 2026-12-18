@@ -116,7 +116,10 @@ in {
 
         agents = {
             pi.enable = true;
-            claude-code.enable = true;
+            claude-code = {
+                enable = true;
+                clipboard.server.enable = true;
+            };
         };
 
         fileManagers = {
