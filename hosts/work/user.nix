@@ -49,7 +49,7 @@
             fzf.enable = true;
 
             git.enable = true;
-            awscli.enable = false;
+            awscli.enable = true;
             btop.enable = true;
             nh.enable = true;
             tldr.enable = true;
