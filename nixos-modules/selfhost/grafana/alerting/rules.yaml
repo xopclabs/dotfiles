@@ -80,8 +80,6 @@ groups:
         annotations:
           summary: '{{ with $values.C }}CO₂: {{ printf "%.0f" .Value }} ppm{{ else }}CO₂ is high{{ end }}'
           description: '{{ with $values.D }}Elevated for {{ printf "%.0f" .Value }} minutes. {{ end }}Open a window.'
-          resolved_summary: CO₂ back to normal
-          resolved_description: CO₂ dropped below 800 ppm.
         labels:
           severity: warning
         notification_settings:
@@ -136,7 +134,8 @@ groups:
               refId: D
               intervalMs: 1000
               maxDataPoints: 43200
-          - refId: B
+          - &co2-threshold
+            refId: B
             queryType: ""
             relativeTimeRange:
               from: 0
@@ -155,3 +154,32 @@ groups:
               maxDataPoints: 43200
               refId: B
               type: threshold
+      - uid: co2-back-to-normal
+        title: CO2 back to normal
+        condition: B
+        for: 0s
+        noDataState: OK
+        execErrState: OK
+        annotations:
+          summary: CO₂ back to normal
+          description: CO₂ dropped below 800 ppm.
+        notification_settings:
+          receiver: ntfy-co2-recovery
+          group_wait: 0s
+          group_interval: 1m
+          repeat_interval: 1h
+        data:
+          - refId: A
+            queryType: ""
+            relativeTimeRange: {from: 300, to: 0}
+            datasourceUid: telemetry-postgres
+            model:
+              datasource: {type: grafana-postgresql-datasource, uid: telemetry-postgres}
+              editorMode: code
+              format: table
+              rawQuery: true
+              rawSql: __CO2_RECOVERY_SQL__
+              refId: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+          - *co2-threshold

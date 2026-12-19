@@ -32,7 +32,7 @@ class CO2Tests(unittest.TestCase):
         return subprocess.check_output(["psql", "-X", "-A", "-t", "-v", "ON_ERROR_STOP=1", "-c", query],
                                        env=cls.env, text=True).strip()
 
-    def check_episode(self, readings, state, minutes=None):
+    def check_episode(self, readings, state, minutes=None, *, recovered=0):
         self.sql("TRUNCATE mqtt_messages")
         for reading in readings:
             age, ppm, *retained = reading
@@ -40,9 +40,13 @@ class CO2Tests(unittest.TestCase):
             self.sql("INSERT INTO mqtt_messages (received_at, topic, payload, retained) "
                      f"VALUES (now() - interval '{age} minutes', 'apartment/room/air-quality', "
                      f"'{payload}', {'true' if retained and retained[0] else 'false'})")
-        actual_state, actual_minutes = map(float, self.sql(
-            Path(__file__).with_name("co2.sql").read_text()).split("|"))
+        query = Path(__file__).with_name("co2.sql").read_text()
+        high = query.replace("@reset_ppm@", "1000").replace("@lookback@", "0 minutes")
+        recovery = query.replace("@reset_ppm@", "800").replace("@lookback@", "5 minutes")
+        actual_state, _, actual_minutes = map(float, self.sql(high).split("|"))
+        _, actual_recovered, _ = map(float, self.sql(recovery).split("|"))
         self.assertEqual(actual_state, state)
+        self.assertEqual(actual_recovered, recovered)
         if minutes is not None:
             self.assertAlmostEqual(actual_minutes, minutes, delta=0.1)
 
@@ -51,10 +55,13 @@ class CO2Tests(unittest.TestCase):
         self.check_episode([(9, 1200), (0, 1250)], 0)
         self.check_episode([(10, 1000), (0, 1250)], 1, 10)
 
-    def test_hysteresis(self):
-        self.check_episode([(20, 1200), (10, 1250), (0, 900)], 1, 20)
-        self.check_episode([(20, 1200), (10, 1250), (0, 800)], 1, 20)
-        self.check_episode([(20, 1200), (10, 1250), (0, 799)], 0)
+    def test_silent_resolution_then_recovery(self):
+        high = [(30, 1200), (20, 1250), (10, 900)]
+        self.check_episode(high, 0)
+        self.check_episode(high + [(0, 800)], 0)
+        self.check_episode(high + [(2, 799), (0, 750)], 0, recovered=1)
+        self.check_episode(high + [(6, 799), (0, 750)], 0)
+        self.check_episode([(9, 1200), (1, 1250), (0, 799)], 0)
 
     def test_run_breaks(self):
         self.check_episode([(15, 1200), (8, 950), (0, 1250)], 0)
@@ -67,8 +74,10 @@ class CO2Tests(unittest.TestCase):
         self.check_episode([(10, 1200, True), (0, 1250)], 0)
         self.check_episode([(20, 1200), (10, 1250), (0, 700, True)], 1, 20)
 
-    def test_latched_duration_survives_another_high_run(self):
-        self.check_episode([(40, 1200), (30, 1250), (20, 900), (10, 1200), (0, 1250)], 1, 40)
+    def test_new_warning_requires_a_new_qualifying_run(self):
+        high = [(40, 1200), (30, 1250), (20, 900)]
+        self.check_episode(high + [(9, 1200), (0, 1250)], 0)
+        self.check_episode(high + [(10, 1200), (0, 1250)], 1, 10)
 
 
 if __name__ == "__main__":

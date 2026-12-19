@@ -6,7 +6,7 @@ contactPoints:
     receivers:
       - uid: ntfy-co2
         type: webhook
-        disableResolveMessage: false
+        disableResolveMessage: true
         settings:
           url: https://ntfy.$NTFY_DOMAIN
           httpMethod: POST
@@ -33,6 +33,22 @@ contactPoints:
               {{- $$tag := .Vars.firingTag -}}
               {{- if eq .Status "resolved" }}{{ $$tag = "white_check_mark" }}{{ end -}}
               {{- coll.Dict "topic" .Vars.topic "title" $$title "message" $$message "tags" (coll.Slice $$tag) "click" (index .Alerts 0).GeneratorURL | data.ToJSON -}}
+  - orgId: 1
+    name: ntfy-co2-recovery
+    receivers:
+      - uid: ntfy-co2-recovery
+        type: webhook
+        disableResolveMessage: true
+        settings:
+          url: https://ntfy.$NTFY_DOMAIN
+          httpMethod: POST
+          authorization_scheme: Bearer
+          authorization_credentials: $NTFY_CO2_TOKEN
+          payload:
+            vars:
+              topic: co2-alerts
+              firingTag: white_check_mark
+            template: *payload
   - orgId: 1
     name: ntfy-telemetry
     receivers:

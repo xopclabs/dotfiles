@@ -130,10 +130,15 @@ in
                         ${pkgs.yq-go}/bin/yq eval-all '. as $item ireduce ({}; . *+ $item)' \
                             ${./alerting/rules.yaml} ${./alerting/logger-health.yaml} \
                             | ${pkgs.yq-go}/bin/yq '
+                                (strenv(CO2_SQL) | sub(";\\s*$", "")) as $co2 |
+                                ($co2 | sub("@reset_ppm@", "1000") | sub("@lookback@", "0 minutes")) as $high |
+                                ($co2 | sub("@reset_ppm@", "800") | sub("@lookback@", "5 minutes")) as $recovery |
+                                (.groups[].rules[].data[].model.rawSql | select(. == "__CO2_RECOVERY_SQL__")) =
+                                    ("SELECT recovered AS value FROM (" + $recovery + ") AS co2") |
                                 (.groups[].rules[].data[].model.rawSql | select(. == "__CO2_STATE_SQL__")) =
-                                    ("SELECT state AS value FROM (" + (strenv(CO2_SQL) | sub(";\\s*$", "")) + ") AS co2") |
+                                    ("SELECT state AS value FROM (" + $high + ") AS co2") |
                                 (.groups[].rules[].data[].model.rawSql | select(. == "__CO2_DURATION_SQL__")) =
-                                    ("SELECT minutes AS value FROM (" + (strenv(CO2_SQL) | sub(";\\s*$", "")) + ") AS co2")
+                                    ("SELECT minutes AS value FROM (" + $high + ") AS co2")
                             ' > "$out"
                     '';
                     contactPoints.path = ./alerting/contact-points.yaml;
