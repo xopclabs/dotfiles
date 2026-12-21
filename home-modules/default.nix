@@ -29,6 +29,7 @@ in
         ./editors
         ./cli
         ./agents
+        ./llm
         ./terminals
         ./gui
         ./desktop
