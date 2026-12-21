@@ -1,0 +1,80 @@
+{ config, lib, pkgs, llmGpuEnv, ... }:
+
+let
+    cfg = config.modules.llm.voxtype;
+    llama = config.modules.llm.llama-cpp;
+    server = cfg.postProcessServer;
+    useLLM = server != null;
+    python = pkgs.python3.withPackages (ps: [ ps.pyyaml ]);
+    model = pkgs.fetchurl {
+        url = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo.bin";
+        hash = "sha256-H8cPd0046xaZk6w5Huo1fvR8iHV+9y7llDh5t+jivGk=";
+    };
+in {
+    options.modules.llm.voxtype = {
+        enable = lib.mkEnableOption "local push-to-talk dictation";
+        postProcessServer = lib.mkOption {
+            type = lib.types.nullOr lib.types.str;
+            default = null;
+            description = "Name of the local llama.cpp server for transcript cleanup.";
+        };
+    };
+
+    config = lib.mkIf cfg.enable {
+        assertions = [{
+            assertion = !useLLM || (llama.enable && builtins.hasAttr server llama.servers);
+            message = "Voxtype postProcessServer must name an enabled llama.cpp server.";
+        }];
+        sops.secrets."voxtype/cleanup.yaml" = lib.mkIf useLLM {
+            sopsFile = ../../../secrets/shared/voxtype.yaml;
+            key = "";
+        };
+        services.voxtype = {
+            enable = true;
+            package = pkgs.voxtype-vulkan;
+            environment = llmGpuEnv // lib.optionalAttrs useLLM {
+                # Voxtype runs its post-processing command through sh.
+                PATH = lib.makeBinPath [ pkgs.bash pkgs.coreutils pkgs.which ];
+            } // lib.optionalAttrs (config.metadata.hostName == "pc") {
+                PIPEWIRE_NODE = "alsa_input.pci-0000_c8_00.6.analog-stereo";
+                PIPEWIRE_ALSA = ''"node.dont-fallback=true node.dont-move=true"'';
+            };
+            settings = {
+                hotkey = {
+                    enabled = true;
+                    mode = "push_to_talk";
+                    key = "F22";
+                    cancel_key = "ESC";
+                };
+                text.filter_filler_words = lib.mkIf useLLM false;
+                whisper = {
+                    model = "${model}";
+                    language = [ "en" "ru" "es" ];
+                    on_demand_loading = false;
+                    eager_processing = false;
+                };
+                output = {
+                    mode = "type";
+                    post_process = lib.mkIf useLLM {
+                        command = lib.escapeShellArgs [
+                            "${python}/bin/python3"
+                            "${./cleanup.py}"
+                            server
+                            (toString llama.servers.${server}.port)
+                            config.sops.secrets."voxtype/cleanup.yaml".path
+                        ];
+                        timeout_ms = 15000;
+                        fallback_on_empty = true;
+                    };
+                    driver_order = [ "wtype" "clipboard" ];
+                    fallback_to_clipboard = true;
+                    notification = {
+                        on_recording_start = true;
+                        on_transcription = false;
+                        urgency = "low";
+                    };
+                };
+            };
+        };
+    };
+}

@@ -1,4 +1,4 @@
-{ config, lib, inputs, ...}:
+{ config, lib, inputs, ... }:
 
 let
     monitors = config.metadata.hardware.monitors;
@@ -15,6 +15,17 @@ in {
     ];
     
     config.modules = {
+        llm = {
+            llama-cpp = {
+                enable = true;
+                servers.dictation.model = "qwen3-1.7b-q8";
+            };
+            voxtype = {
+                enable = true;
+                postProcessServer = "dictation";
+            };
+        };
+
         desktop = {
             shells.noctalia = {
                 enable = true;

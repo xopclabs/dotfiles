@@ -9,5 +9,6 @@ in {
 
     imports = [
         ./llama-cpp/llama-cpp.nix
+        ./voxtype/voxtype.nix
     ];
 }
