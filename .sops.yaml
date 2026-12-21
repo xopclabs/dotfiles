@@ -3,7 +3,7 @@ keys:
   - &vps age1084259vm0gyt0jhurs5h6u26rjduzuk7gqqxaam9qd7n28lnjs5q87ty5h
   - &work age1fsg3cfw5tz5vt5hkpvsfz8a8fsz65mfqsaj3uk6vxpt3l2pe6d5s86pgpd
 creation_rules:
-  - path_regex: secrets/shared/personal.yaml$
+  - path_regex: secrets/shared/(personal|voxtype)\.yaml$
     key_groups:
       - age:
         - *personal
