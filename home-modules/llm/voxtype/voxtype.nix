@@ -49,7 +49,10 @@ in {
                     key = "F22";
                     cancel_key = "ESC";
                 };
-                audio.duck_media = lib.mkIf cfg.duckMedia true;
+                audio = lib.mkIf cfg.duckMedia {
+                    duck_media = true;
+                    duck_media_volume_percent = 10;
+                };
                 text.filter_filler_words = lib.mkIf useLLM false;
                 whisper = {
                     model = "${model}";
