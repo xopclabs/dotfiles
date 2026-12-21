@@ -13,6 +13,7 @@ let
 in {
     options.modules.llm.voxtype = {
         enable = lib.mkEnableOption "local push-to-talk dictation";
+        duckMedia = lib.mkEnableOption "lowering media playback volume during recording";
         postProcessServer = lib.mkOption {
             type = lib.types.nullOr lib.types.str;
             default = null;
@@ -32,9 +33,11 @@ in {
         services.voxtype = {
             enable = true;
             package = pkgs.voxtype-vulkan;
-            environment = llmGpuEnv // lib.optionalAttrs useLLM {
-                # Voxtype runs its post-processing command through sh.
-                PATH = lib.makeBinPath [ pkgs.bash pkgs.coreutils pkgs.which ];
+            environment = llmGpuEnv // lib.optionalAttrs (useLLM || cfg.duckMedia) {
+                PATH = lib.makeBinPath (
+                    lib.optionals useLLM [ pkgs.bash pkgs.coreutils pkgs.which ]
+                    ++ lib.optional cfg.duckMedia pkgs.pulseaudio
+                );
             } // lib.optionalAttrs (config.metadata.hostName == "pc") {
                 PIPEWIRE_NODE = "alsa_input.pci-0000_c8_00.6.analog-stereo";
                 PIPEWIRE_ALSA = ''"node.dont-fallback=true node.dont-move=true"'';
@@ -46,6 +49,7 @@ in {
                     key = "F22";
                     cancel_key = "ESC";
                 };
+                audio.duck_media = lib.mkIf cfg.duckMedia true;
                 text.filter_filler_words = lib.mkIf useLLM false;
                 whisper = {
                     model = "${model}";

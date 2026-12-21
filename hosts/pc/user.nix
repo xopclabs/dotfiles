@@ -22,6 +22,7 @@ in {
             };
             voxtype = {
                 enable = true;
+                duckMedia = true;
                 postProcessServer = "dictation";
             };
         };
