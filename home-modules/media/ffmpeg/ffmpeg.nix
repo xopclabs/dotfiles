@@ -7,7 +7,7 @@ let
         ffprobe = "${pkgs.ffmpeg}/bin/ffprobe";
         vainfo = if cfg.acceleration.type == "vaapi"
             then "${pkgs.libva-utils}/bin/vainfo" else null;
-        inherit (cfg.acceleration) type cudaDevice igpu egpu;
+        inherit (cfg.acceleration) type cudaDevice igpu gpu;
     });
     wrapper = pkgs.writeShellApplication {
         name = "ffmpeghw";
@@ -36,15 +36,15 @@ in {
             };
             igpu = lib.mkOption {
                 type = lib.types.nullOr lib.types.str;
-                default = null;
+                default = config.metadata.hardware.igpu.pciAddress or null;
                 example = "0000:c8:00.0";
                 description = "Integrated GPU PCI address or DRM render-device path; a single available GPU is detected automatically.";
             };
-            egpu = lib.mkOption {
+            gpu = lib.mkOption {
                 type = lib.types.nullOr lib.types.str;
-                default = null;
+                default = config.metadata.hardware.gpu.pciAddress or null;
                 example = "0000:03:00.0";
-                description = "External GPU PCI address or DRM render-device path; an unavailable GPU falls back to the other configured GPU.";
+                description = "Discrete GPU PCI address or DRM render-device path; an unavailable GPU falls back to the other configured GPU.";
             };
         };
     };

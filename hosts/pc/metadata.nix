@@ -10,6 +10,16 @@
         hostName = "pc";
         network.ipv4 = "192.168.1.150";
 
+        hardware.igpu = {
+            vendor = "amd";
+            model = "Radeon 780M";
+            pciAddress = "0000:c8:00.0";
+        };
+        hardware.gpu = {
+            vendor = "amd";
+            model = "Radeon RX 9070 XT";
+            pciAddress = "0000:03:00.0";
+        };
         hardware.monitors = {
             gem12 = {
                 name = "PNP(HC_) GEM12         0x00A20401";

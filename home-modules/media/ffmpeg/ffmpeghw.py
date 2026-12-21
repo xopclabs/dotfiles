@@ -172,12 +172,12 @@ def prepare(config, args):
     if backend == 'vaapi':
         nodes = sorted(glob.glob('/dev/dri/renderD*'))
         igpu = resolve_device(config['igpu'])
-        egpu = resolve_device(config['egpu'])
-        if not igpu and not egpu:
+        gpu = resolve_device(config['gpu'])
+        if not igpu and not gpu:
             if len(nodes) != 1:
-                fail('set modules.media.ffmpeg.acceleration.igpu and .egpu for multiple GPUs')
-            igpu = egpu = nodes[0]
-        preferred = [igpu, egpu] if codec == 'av1' else [egpu, igpu]
+                fail('set modules.media.ffmpeg.acceleration.igpu and .gpu for multiple GPUs')
+            igpu = gpu = nodes[0]
+        preferred = [igpu, gpu] if codec == 'av1' else [gpu, igpu]
         device = None
         info = ''
         for candidate in dict.fromkeys(p for p in preferred if p):

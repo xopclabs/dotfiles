@@ -112,6 +112,13 @@ with lib;
         };
 
         hardware = let
+            gpuSubmodule = types.submodule {
+                options = {
+                    vendor = mkOption { type = types.enum [ "amd" "intel" "nvidia" ]; };
+                    model = mkOption { type = types.str; };
+                    pciAddress = mkOption { type = types.str; };
+                };
+            };
             monitorSubmodule = types.submodule {
                 options = {
                     name = mkOption {
@@ -197,6 +204,16 @@ with lib;
                 };
             };
         in {
+            igpu = mkOption {
+                type = types.nullOr gpuSubmodule;
+                default = null;
+                description = "Integrated GPU.";
+            };
+            gpu = mkOption {
+                type = types.nullOr gpuSubmodule;
+                default = null;
+                description = "Discrete GPU.";
+            };
             monitors = mkOption {
                 type = types.attrsOf monitorSubmodule;
                 default = {};

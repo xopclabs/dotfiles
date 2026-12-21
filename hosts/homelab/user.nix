@@ -4,6 +4,7 @@
     imports = [ 
         ../../home-modules
         ./home.nix
+        ./metadata.nix
         inputs.nix-colors.homeManagerModules.default
 	    inputs.nixvim.homeModules.nixvim
     ];

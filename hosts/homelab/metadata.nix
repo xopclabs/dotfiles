@@ -8,6 +8,11 @@
     metadata = {
         user = "homelab";
         hostName = "homelab";
+        hardware.gpu = {
+            vendor = "nvidia";
+            model = "GeForce RTX 3060";
+            pciAddress = "0000:01:00.0";
+        };
         network = {
             ipv4 = "192.168.254.10";
             defaultGateway = "192.168.254.1";
