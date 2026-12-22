@@ -53,7 +53,9 @@ in {
                     key = "F22";
                     cancel_key = "ESC";
                 };
-                audio = lib.mkIf cfg.duckMedia {
+                audio = {
+                    max_duration_secs = 180;
+                } // lib.optionalAttrs cfg.duckMedia {
                     duck_media = true;
                     duck_media_volume_percent = 10;
                 };
