@@ -20,6 +20,11 @@
         ];
     };
 
+    sops.secrets."strata/api-key" = {
+        sopsFile = ../../../secrets/hosts/homelab.yaml;
+        owner = config.metadata.user;
+    };
+
     # Set correct ownership for games, music and steam directories
     systemd.tmpfiles.rules = [
         "d /home/${config.metadata.user}/games 0755 ${config.metadata.user} users -"

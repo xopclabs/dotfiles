@@ -32,7 +32,7 @@ with lib;
         ./syncthing.nix
         ./matrix/matrix.nix
         ./reitti.nix
-        ./ollama.nix
+        ./inference/inference.nix
         ./vaultwarden.nix
         ./wallpaper-generator.nix
         ./flight-logger/flight-logger.nix

@@ -289,12 +289,9 @@
             subdomain = "ntfy.vm.local";
         };
 
-        # Local LLM API
-        ollama = {
-            enable = false;
-            subdomain = "ollama.vm.local";
-            modelsDir = "/mnt/raid_pool/ollama/models";
-            loadModels = [ "qwen2.5:3b" ];
+        inference.strata = {
+            enable = true;
+            subdomain = "inference.vm.local";
         };
 
         # Geolocation
