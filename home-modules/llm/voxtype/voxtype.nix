@@ -32,12 +32,16 @@ in {
         };
         services.voxtype = {
             enable = true;
-            package = pkgs.voxtype-vulkan;
+            package = if useLLM then pkgs.voxtype-vulkan.overrideAttrs (old: {
+                patches = (old.patches or []) ++ [ ./collect-audio.patch ];
+            }) else pkgs.voxtype-vulkan;
             environment = llmGpuEnv // lib.optionalAttrs (useLLM || cfg.duckMedia) {
                 PATH = lib.makeBinPath (
                     lib.optionals useLLM [ pkgs.bash pkgs.coreutils pkgs.which ]
                     ++ lib.optional cfg.duckMedia pkgs.pulseaudio
                 );
+            } // lib.optionalAttrs useLLM {
+                VOXTYPE_COLLECT_AUDIO = "1";
             } // lib.optionalAttrs (config.metadata.hostName == "pc") {
                 PIPEWIRE_NODE = "alsa_input.pci-0000_c8_00.6.analog-stereo";
                 PIPEWIRE_ALSA = ''"node.dont-fallback=true node.dont-move=true"'';

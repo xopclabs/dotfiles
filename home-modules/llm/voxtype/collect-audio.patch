@@ -1,0 +1,132 @@
+diff --git a/src/daemon.rs b/src/daemon.rs
+index f17f7b5..d82f89b 100644
+--- a/src/daemon.rs
++++ b/src/daemon.rs
+@@ -3329,6 +3329,56 @@ impl Daemon {
+         }
+     }
+ 
++    fn dataset_audio(state: &State) -> Option<tempfile::NamedTempFile> {
++        if std::env::var_os("VOXTYPE_COLLECT_AUDIO")?.as_encoded_bytes() != b"1" {
++            return None;
++        }
++        let State::Transcribing { audio } = state else {
++            return None;
++        };
++        if audio.is_empty() {
++            return None;
++        }
++        let state_dir = std::env::var_os("XDG_STATE_HOME")
++            .filter(|path| !path.is_empty())
++            .map(std::path::PathBuf::from)
++            .or_else(|| dirs::home_dir().map(|home| home.join(".local/state")))?;
++        let deadline = std::fs::read_to_string(state_dir.join("voxtype/collect-until"))
++            .ok()?
++            .trim()
++            .parse::<u64>()
++            .ok()?;
++        let now = std::time::SystemTime::now()
++            .duration_since(std::time::UNIX_EPOCH)
++            .ok()?
++            .as_secs();
++        if now >= deadline {
++            return None;
++        }
++        let runtime_dir = std::env::var_os("XDG_RUNTIME_DIR")?;
++        let write_wav = || -> std::result::Result<_, hound::Error> {
++            let mut file = tempfile::NamedTempFile::new_in(runtime_dir)?;
++            let mut writer = hound::WavWriter::new(file.as_file_mut(), hound::WavSpec {
++                channels: 1,
++                sample_rate: 16000,
++                bits_per_sample: 32,
++                sample_format: hound::SampleFormat::Float,
++            })?;
++            for &sample in audio {
++                writer.write_sample(sample)?;
++            }
++            writer.finalize()?;
++            Ok(file)
++        };
++        match write_wav() {
++            Ok(file) => Some(file),
++            Err(error) => {
++                tracing::warn!(%error, "Could not prepare dictation audio sample");
++                None
++            }
++        }
++    }
++
+     /// Handle transcription completion (called when transcription_task completes)
+     async fn handle_transcription_result(
+         &mut self,
+@@ -3438,10 +3488,12 @@ impl Daemon {
+                                     processed_text,
+                                     recent_context
+                                 );
++                                let audio = Self::dataset_audio(state);
+                                 let result = post_processor
+-                                    .process_with_context(
++                                    .process_dictation(
+                                         &processed_text,
+                                         recent_context.as_deref(),
++                                        audio.as_ref().map(|file| file.path()),
+                                     )
+                                     .await;
+                                 tracing::info!(
+@@ -3464,8 +3516,13 @@ impl Daemon {
+                             processed_text,
+                             recent_context
+                         );
++                        let audio = Self::dataset_audio(state);
+                         let result = post_processor
+-                            .process_with_context(&processed_text, recent_context.as_deref())
++                            .process_dictation(
++                                &processed_text,
++                                recent_context.as_deref(),
++                                audio.as_ref().map(|file| file.path()),
++                            )
+                             .await;
+                         tracing::info!("Post-processed: changed: {}", result != processed_text);
+                         tracing::debug!("Post-processed result: {:?}", result);
+diff --git a/src/output/post_process.rs b/src/output/post_process.rs
+index af970c0..84c4d46 100644
+--- a/src/output/post_process.rs
++++ b/src/output/post_process.rs
+@@ -47,7 +47,16 @@ impl PostProcessor {
+     /// Stdin always contains only the current text, keeping existing scripts compatible.
+     /// Returns the processed text on success, or the original text on any failure.
+     pub async fn process_with_context(&self, text: &str, context: Option<&str>) -> String {
+-        match self.execute_command_with_env(text, context).await {
++        self.process_dictation(text, context, None).await
++    }
++
++    pub(crate) async fn process_dictation(
++        &self,
++        text: &str,
++        context: Option<&str>,
++        audio: Option<&std::path::Path>,
++    ) -> String {
++        match self.execute_command_with_env(text, context, audio).await {
+             Ok(processed) => {
+                 if processed.is_empty() && self.fallback_on_empty {
+                     tracing::warn!(
+@@ -85,6 +94,7 @@ impl PostProcessor {
+         &self,
+         text: &str,
+         context: Option<&str>,
++        audio: Option<&std::path::Path>,
+     ) -> Result<String, PostProcessError> {
+         let mut cmd = Command::new("sh");
+         cmd.args(["-c", &self.command])
+@@ -98,6 +108,11 @@ impl PostProcessor {
+             cmd.env("VOXTYPE_CONTEXT", ctx);
+         }
+ 
++        cmd.env_remove("VOXTYPE_SAMPLE_WAV");
++        if let Some(path) = audio {
++            cmd.env("VOXTYPE_SAMPLE_WAV", path);
++        }
++
+         let mut child = cmd
+             .spawn()
+             .map_err(|e| PostProcessError::SpawnFailed(e.to_string()))?;
