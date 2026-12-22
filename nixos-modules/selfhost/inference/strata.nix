@@ -51,7 +51,7 @@ in {
                 MODEL_PATH = "/models";
                 FAMILY = family;
                 MODEL = quant;
-                CONTEXT = "64k";
+                CONTEXT = "512k";
                 PARALLEL = "1";
                 VISION = "off";
                 DRAFTING = "off";
