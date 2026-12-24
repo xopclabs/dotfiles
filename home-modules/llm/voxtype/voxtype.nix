@@ -1,10 +1,10 @@
-{ config, lib, pkgs, llmGpuEnv, ... }:
+{ config, lib, pkgs, llmGpuEnv, osConfig ? {}, ... }:
 
 let
     cfg = config.modules.llm.voxtype;
-    llama = config.modules.llm.llama-cpp;
     server = cfg.postProcessServer;
     useLLM = server != null;
+    endpoint = if useLLM then osConfig.selfhost.inference.llama-cpp.${server} or null else null;
     python = pkgs.python3.withPackages (ps: [ ps.pyyaml ]);
     model = pkgs.fetchurl {
         url = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo.bin";
@@ -23,8 +23,8 @@ in {
 
     config = lib.mkIf cfg.enable {
         assertions = [{
-            assertion = !useLLM || (llama.enable && builtins.hasAttr server llama.servers);
-            message = "Voxtype postProcessServer must name an enabled llama.cpp server.";
+            assertion = !useLLM || (endpoint.enable or false);
+            message = "VoxType postProcessServer must name an enabled NixOS llama.cpp server.";
         }];
         sops.secrets."voxtype/cleanup.yaml" = lib.mkIf useLLM {
             sopsFile = ../../../secrets/shared/voxtype.yaml;
@@ -73,7 +73,7 @@ in {
                             "${python}/bin/python3"
                             "${./cleanup.py}"
                             server
-                            (toString llama.servers.${server}.port)
+                            (toString (endpoint.port or 0))
                             config.sops.secrets."voxtype/cleanup.yaml".path
                         ];
                         timeout_ms = 15000;

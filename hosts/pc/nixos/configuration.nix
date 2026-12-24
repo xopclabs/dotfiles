@@ -14,6 +14,7 @@
         ./security.nix
         ./gui.nix
         ./remote-builds.nix
+        ./selfhost.nix
 
         ./programs.nix
     ];

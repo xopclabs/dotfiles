@@ -16,10 +16,6 @@ in {
     
     config.modules = {
         llm = {
-            llama-cpp = {
-                enable = true;
-                servers.dictation.model = "qwen3-1.7b-q8";
-            };
             voxtype = {
                 enable = true;
                 duckMedia = true;
