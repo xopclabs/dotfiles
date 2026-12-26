@@ -7,6 +7,8 @@
             enable = true;
             extraConfig = ''
                 Defaults timestamp_type=tty
+                # Remember the password for 24 hours so long work sessions are not interrupted by re-authentication.
+                Defaults timestamp_timeout=1440
             '';
             extraRules = [{
                 commands = [

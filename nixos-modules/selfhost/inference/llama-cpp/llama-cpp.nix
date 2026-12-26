@@ -40,7 +40,7 @@ let
 in {
     options.selfhost.inference.llama-cpp = {
         dictation = {
-            enable = lib.mkEnableOption "llama.cpp transcript cleanup on the integrated GPU";
+            enable = lib.mkEnableOption "llama.cpp transcript cleanup on the discrete GPU";
             port = portOption 8081;
         };
         glimmer = {
@@ -51,6 +51,8 @@ in {
                 default = 131072;
                 description = "Maximum context size in tokens.";
             };
+            uncensoredLora = lib.mkEnableOption
+                "the AtomicChat uncensored LoRA adapter, loaded but not applied; clients opt in per request via the lora field";
         };
     };
 
@@ -62,7 +64,7 @@ in {
 
         systemd.services.llama-cpp-dictation = lib.mkIf cfg.dictation.enable (mkServer "dictation" {
             inherit (cfg.dictation) port;
-            gpu = config.metadata.hardware.igpu;
+            gpu = config.metadata.hardware.gpu;
             model = pkgs.fetchurl {
                 url = "https://huggingface.co/Qwen/Qwen3-1.7B-GGUF/resolve/90862c4b9d2787eaed51d12237eafdfe7c5f6077/Qwen3-1.7B-Q8_0.gguf";
                 hash = "sha256-BhtU2q3gdrXTNi2sJSZ40X2oxo8HVgvnCBjKzmWQyxo=";
@@ -80,8 +82,8 @@ in {
             inherit (cfg.glimmer) port;
             gpu = config.metadata.hardware.gpu;
             model = pkgs.fetchurl {
-                url = "https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-GGUF/resolve/916bf4e6737f6e99751310a7d4c569f21da516aa/Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf";
-                hash = "sha256-3tILO7Ppi5hypT5uTFm0suTHfXk8lVmsXFNNQVrd65E=";
+                url = "https://huggingface.co/ISTA-DASLab/Muse-Glimmer-1.5-30B-GSQ-RCO-GGUF/resolve/910b6e20c9764098ef08b708df2e2be98a3c8394/Muse-Glimmer-1.5-30B-GSQ-RCO-IQ3_XXS.gguf";
+                hash = "sha256-dE17Q+eyVgR5IGcViNw+atb7I7mfXMaOUSz8hWxiB2I==";
             };
             settings = {
                 device = "Vulkan0";
@@ -98,6 +100,12 @@ in {
                 flash-attn = "on";
                 jinja = true;
                 reasoning-effort = "high";
+            } // lib.optionalAttrs cfg.glimmer.uncensoredLora {
+                lora = pkgs.fetchurl {
+                    url = "https://huggingface.co/AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF/resolve/e7a89419e5ef0e888720dd2eca9c7e76fdbfb9a2/Muse-Glimmer-1.5-30B-Uncensored-LoRA.gguf";
+                    hash = "sha256-Gv55UBdAO99MRHfVVcUzTjpo2jaCBD87Ki3OLWd+9rE==";
+                };
+                lora-init-without-apply = true;
             };
         });
     };
