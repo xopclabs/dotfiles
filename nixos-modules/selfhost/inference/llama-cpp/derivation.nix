@@ -1,7 +1,7 @@
 { stdenv, fetchzip, fetchurl, cmake, ninja, python3, vulkan-headers, vulkan-loader }:
 
 let
-    version = "1.2.0";
+    version = "b13716";
 
     # Raw archive hashes from ggml/src/ggml-vulkan/cmake/shaderc/sources.json.
     shaderc = fetchurl {
@@ -24,10 +24,10 @@ in stdenv.mkDerivation {
     pname = "llama-cpp-glimmer";
     inherit version;
     src = fetchzip {
-        name = "v${version}";
-        url = "https://codeload.github.com/ggml-org/llama.cpp/tar.gz/refs/tags/v${version}";
+        name = version;
+        url = "https://codeload.github.com/ggml-org/llama.cpp/tar.gz/refs/tags/${version}";
         extension = "tar.gz";
-        hash = "sha256-lXTHl74vx6vzPJnHvajH0CCKd9y0rUM7KJZzZm7UmmM=";
+        hash = "sha256-7gqRZsFov8uD8ItICrrr94tAObk+S1pTf4SUkXPqCG0=";
     };
 
     nativeBuildInputs = [ cmake ninja python3 ];
