@@ -58,7 +58,7 @@ in {
                 KV = "int8";
                 LOOP = "off";
                 STRATA_RAM_KEEP_GIB = "8";
-                STRATA_SET = "vram-reserve-mib=1536 ple-io=mmap conversation-cache-mib=1024 pool-workers=4 idle-unload=0";
+                STRATA_SET = "vram-reserve-mib=1536 ple-io=mmap conversation-cache-mib=4096 pool-workers=4 idle-unload=0";
             };
             extraOptions = [
                 "--device=nvidia.com/gpu=0"

@@ -97,7 +97,7 @@ in {
                 batch-size = 2048;
                 ubatch-size = 128;
                 parallel = 1;
-                cache-ram = 0;
+                cache-ram = 4096;
                 no-context-shift = true;
                 cache-type-k = "q4_0";
                 cache-type-v = "q4_0";
