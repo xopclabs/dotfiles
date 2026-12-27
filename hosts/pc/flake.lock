@@ -6,11 +6,11 @@
         "qmd": "qmd"
       },
       "locked": {
-        "lastModified": 1798324664,
-        "narHash": "sha256-0ZN+JfwXEBUhObj17qRDnYNxnfGL7zgI9UN8I1V8mTE=",
+        "lastModified": 1798334098,
+        "narHash": "sha256-GNB5mPMUcNVYrLXMKr5MKaKhm/xZNIUfTTXpOMZBfR0=",
         "ref": "main",
-        "rev": "b16e2766e5b39034455ddaa33a1af57ccfb896f6",
-        "revCount": 59,
+        "rev": "aca096ec009daef4f3b1432def4a064c8a405354",
+        "revCount": 60,
         "type": "git",
         "url": "ssh://git@github.com/xopclabs/agents"
       },
