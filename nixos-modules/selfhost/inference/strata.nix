@@ -51,14 +51,14 @@ in {
                 MODEL_PATH = "/models";
                 FAMILY = family;
                 MODEL = quant;
-                CONTEXT = "512k";
-                PARALLEL = "2";
+                CONTEXT = "256k";
+                PARALLEL = "1";
                 VISION = "off";
                 DRAFTING = "off";
                 KV = "int8";
                 LOOP = "off";
-                STRATA_RAM_KEEP_GIB = "8";
-                STRATA_SET = "vram-reserve-mib=1536 ple-io=mmap conversation-cache-mib=4096 pool-workers=4 idle-unload=0";
+                STRATA_RAM_KEEP_GIB = "16";
+                STRATA_SET = "vram-reserve-mib=1536 ple-io=mmap conversation-cache-mib=8192 pool-workers=4 idle-unload=0";
             };
             extraOptions = [
                 "--device=nvidia.com/gpu=0"
