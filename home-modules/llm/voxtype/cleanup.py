@@ -15,7 +15,7 @@ def collect(text):
     deadline = directory / "collect-until"
     try:
         now = int(time.time())
-        if not deadline.exists() or now >= int(deadline.read_text()):
+        if deadline.exists() and now >= int(deadline.read_text()):
             return
         row = {"timestamp": now, "raw": text}
         audio = None

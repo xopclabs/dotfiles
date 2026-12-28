@@ -2,7 +2,7 @@ diff --git a/src/daemon.rs b/src/daemon.rs
 index f17f7b5..d82f89b 100644
 --- a/src/daemon.rs
 +++ b/src/daemon.rs
-@@ -3329,6 +3329,56 @@ impl Daemon {
+@@ -3329,6 +3329,54 @@ impl Daemon {
          }
      }
  
@@ -21,15 +21,13 @@ index f17f7b5..d82f89b 100644
 +            .map(std::path::PathBuf::from)
 +            .or_else(|| dirs::home_dir().map(|home| home.join(".local/state")))?;
 +        let deadline = std::fs::read_to_string(state_dir.join("voxtype/collect-until"))
-+            .ok()?
-+            .trim()
-+            .parse::<u64>()
-+            .ok()?;
++            .ok()
++            .and_then(|text| text.trim().parse::<u64>().ok());
 +        let now = std::time::SystemTime::now()
 +            .duration_since(std::time::UNIX_EPOCH)
 +            .ok()?
 +            .as_secs();
-+        if now >= deadline {
++        if deadline.is_some_and(|deadline| now >= deadline) {
 +            return None;
 +        }
 +        let runtime_dir = std::env::var_os("XDG_RUNTIME_DIR")?;
@@ -59,7 +57,7 @@ index f17f7b5..d82f89b 100644
      /// Handle transcription completion (called when transcription_task completes)
      async fn handle_transcription_result(
          &mut self,
-@@ -3438,10 +3488,12 @@ impl Daemon {
+@@ -3438,10 +3486,12 @@ impl Daemon {
                                      processed_text,
                                      recent_context
                                  );
@@ -73,7 +71,7 @@ index f17f7b5..d82f89b 100644
                                      )
                                      .await;
                                  tracing::info!(
-@@ -3464,8 +3516,13 @@ impl Daemon {
+@@ -3464,8 +3514,13 @@ impl Daemon {
                              processed_text,
                              recent_context
                          );
