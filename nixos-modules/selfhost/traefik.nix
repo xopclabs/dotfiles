@@ -36,6 +36,7 @@ let
         pathPrefix ? null,
         pathPrefixExtra ? [ ],
         path ? null,
+        rule ? null,
         priority ? null,
         tlsOptions ? null,
     }: 
@@ -74,7 +75,7 @@ let
     in {
         routers = {
             ${name} = {
-                rule = "Host(`${subdomain}.$DOMAIN`)" + pathRule;
+                rule = if rule != null then rule else "Host(`${subdomain}.$DOMAIN`)" + pathRule;
                 inherit entryPoints;
                 middlewares = actualMiddlewares;
                 service = name;
@@ -269,6 +270,14 @@ in
                         default = [ ];
                         example = [ "/.well-known/matrix" ];
                         description = "Additional path prefixes OR-ed with `pathPrefix`.";
+                    };
+                    rule = mkOption {
+                        type = types.nullOr types.str;
+                        default = null;
+                        description = ''
+                            Full Traefik router rule. Replaces the rule generated from
+                            `subdomain` and the path options when set.
+                        '';
                     };
                     priority = mkOption {
                         type = types.nullOr types.int;

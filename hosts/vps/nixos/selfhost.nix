@@ -80,6 +80,11 @@
             subdomain = "wallpaper";
         };
 
+        tinyfax = {
+            enable = true;
+            subdomain = "tinyfax";
+        };
+
         borgbackup = {
             enable = true;
             passphraseSopsFile = ../../../secrets/hosts/vps.yaml;
