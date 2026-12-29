@@ -25,6 +25,11 @@
         owner = config.metadata.user;
     };
 
+    sops.secrets."openrouter/api-key" = {
+        sopsFile = ../../../secrets/shared/personal.yaml;
+        owner = config.metadata.user;
+    };
+
     # Set correct ownership for games, music and steam directories
     systemd.tmpfiles.rules = [
         "d /home/${config.metadata.user}/games 0755 ${config.metadata.user} users -"
