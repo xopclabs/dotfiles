@@ -70,7 +70,7 @@ in {
                 hash = "sha256-BhtU2q3gdrXTNi2sJSZ40X2oxo8HVgvnCBjKzmWQyxo=";
             };
             settings = {
-                ctx-size = 8192;
+                ctx-size = 2048;
                 gpu-layers = 99;
                 parallel = 1;
                 jinja = true;
@@ -86,6 +86,7 @@ in {
                 hash = "sha256-dE17Q+eyVgR5IGcViNw+atb7I7mfXMaOUSz8hWxiB2I==";
             };
             settings = {
+                threads = 12;
                 mmproj = pkgs.fetchurl {
                     url = "https://huggingface.co/ISTA-DASLab/Muse-Glimmer-1.5-30B-GSQ-RCO-GGUF/resolve/910b6e20c9764098ef08b708df2e2be98a3c8394/mmproj-Muse-Glimmer-1.5-30B-Q8_0.gguf";
                     hash = "sha256-iTSGcCa8XDo0rkKi/FaxIsMMTj6MZyTD7Fq1mDcdwQc=";
