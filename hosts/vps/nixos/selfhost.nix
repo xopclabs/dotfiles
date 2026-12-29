@@ -83,6 +83,7 @@
         tinyfax = {
             enable = true;
             subdomain = "tinyfax";
+            workstationPublishers = [ config.metadata.user ];
         };
 
         borgbackup = {

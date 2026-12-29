@@ -19,12 +19,18 @@ in
             default = [ ];
             description = "Recipient IDs embedded in the public sender bundle to enable print density controls.";
         };
+
+        workstationPublishers = mkOption {
+            type = types.listOf types.str;
+            default = [ ];
+            description = "Users allowed to publish development firmware tags to the VPS over SSH.";
+        };
     };
 
     config = optionalAttrs (options.services ? tinyfax) (mkIf cfg.enable {
         services.tinyfax = {
             enable = true;
-            inherit (cfg) printDensityRecipients;
+            inherit (cfg) printDensityRecipients workstationPublishers;
         };
 
         homelab.traefik.routes = mkIf config.homelab.traefik.enable [
