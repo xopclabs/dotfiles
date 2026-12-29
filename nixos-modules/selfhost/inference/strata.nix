@@ -52,7 +52,7 @@ in {
                 FAMILY = family;
                 MODEL = quant;
                 CONTEXT = "256k";
-                PARALLEL = "2";
+                PARALLEL = "1";
                 VISION = "off";
                 DRAFTING = "off";
                 KV = "int8";
