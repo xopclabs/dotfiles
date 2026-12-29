@@ -441,8 +441,8 @@
         ]
       },
       "locked": {
-        "lastModified": 1798323837,
-        "narHash": "sha256-cUFegML5FJBQ/X4f6pOmKw14uiucT+V1rxTqNP6a/tU=",
+        "lastModified": 1798570314,
+        "narHash": "sha256-2pVpo3tvRcPbGQr6LEUKV1mQV6z/6DUrbQtcPAUHRsc=",
         "path": "/home/homelab/flight-logger",
         "type": "path"
       },
