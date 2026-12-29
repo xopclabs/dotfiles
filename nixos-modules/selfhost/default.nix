@@ -35,6 +35,7 @@ with lib;
         ./inference/inference.nix
         ./vaultwarden.nix
         ./wallpaper-generator.nix
+        ./tinyfax.nix
         ./flight-logger/flight-logger.nix
         ./auto-update.nix
         ./cat-printer/cat-printer.nix
